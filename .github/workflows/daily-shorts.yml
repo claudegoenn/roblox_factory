@@ -7,7 +7,11 @@ on:
     - cron: "30 10 * * *"
     - cron: "30 15 * * *"
     - cron: "0 19 * * *"
-  workflow_dispatch: {}          # "Run workflow" button for a manual test
+  workflow_dispatch:             # "Run workflow" button for a manual test
+    inputs:
+      slot:
+        description: "1 = In This Town story, 2 or 3 = the other formats"
+        default: "1"
 
 concurrency:
   group: factory                 # never two runs at once (protects the database)
@@ -58,8 +62,20 @@ jobs:
           [ -n "$YT_CLIENT" ] && printf '%s' "$YT_CLIENT" > secrets/youtube_client_secret.json || true
           [ -n "$YT_TOKEN" ] && printf '%s' "$YT_TOKEN" > secrets/youtube_token.json || true
 
+      - name: Which of the day's 3 Shorts is this?
+        run: |
+          case "${{ github.event.schedule }}" in
+            "30 10 * * *") echo "SLOT=1" >> $GITHUB_ENV ;;
+            "30 15 * * *") echo "SLOT=2" >> $GITHUB_ENV ;;
+            "0 19 * * *")  echo "SLOT=3" >> $GITHUB_ENV ;;
+            *) echo "SLOT=${{ github.event.inputs.slot || '1' }}" >> $GITHUB_ENV ;;
+          esac
+
       - name: Make and post one Short
         env:
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          MAIL_TO: ${{ secrets.MAIL_TO }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -68,7 +84,7 @@ jobs:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
         run: python run.py ci
 
-      - name: Keep the video for manual posting (TikTok)
+      - name: Keep the video for 2 days as a backup
         if: always()
         uses: actions/upload-artifact@v4
         with:

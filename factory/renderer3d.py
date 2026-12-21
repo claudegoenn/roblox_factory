@@ -76,9 +76,10 @@ def _clip_near(poly):
 
 
 class Box:
-    __slots__ = ("M", "size", "color", "decals", "emissive", "corners", "radius")
+    __slots__ = ("M", "size", "color", "decals", "emissive", "corners", "radius", "round")
 
-    def __init__(self, M, size, color, decals=None, emissive=False, static=False):
+    def __init__(self, M, size, color, decals=None, emissive=False, static=False, round=0.0):
+        self.round = round  # corner radius (same units as size); 0 = sharp box
         self.M = M
         self.size = size
         self.color = hex_rgb(color)
@@ -95,6 +96,45 @@ class Box:
             return self.corners
         sc = np.diag([self.size[0], self.size[1], self.size[2], 1.0])
         return (_CORNERS @ (self.M @ sc).T)[:, :3]
+
+
+
+_RB_CACHE = {}
+
+
+def _rounded_grid(size, r, seg=3):
+    """Vertices + normals of a rounded box as 6 faces of (n x n) grids, in box-local scaled units."""
+    key = (tuple(round(float(x), 4) for x in size), round(float(r), 4), seg)
+    if key in _RB_CACHE:
+        return _RB_CACHE[key]
+    h = np.array(size, float) / 2
+    r = min(r, float(h.min()) * 0.98)
+    ih = h - r
+
+    def samples(a):
+        # fine near the edges (arc), one wide cell across the flat middle
+        e = [i / seg for i in range(seg + 1)]
+        lo = [-h[a] + r * t for t in e]
+        hi = [h[a] - r + r * t for t in e]
+        return np.array(lo + hi)
+
+    faces = []
+    for ax in range(3):
+        u_ax, v_ax = [a for a in range(3) if a != ax]
+        us, vs = samples(u_ax), samples(v_ax)
+        for sign in (1, -1):
+            P = np.zeros((len(us), len(vs), 3))
+            for i, u in enumerate(us):
+                for j, v in enumerate(vs):
+                    p = np.zeros(3)
+                    p[ax] = sign * h[ax]; p[u_ax] = u; p[v_ax] = v
+                    q = np.clip(p, -ih, ih)
+                    d = p - q
+                    n = d / (np.linalg.norm(d) + 1e-9)
+                    P[i, j] = q + n * r
+            faces.append(P)
+    _RB_CACHE[key] = faces
+    return faces
 
 
 class Quad:
@@ -194,7 +234,52 @@ class Renderer:
         ctx.set_line_width(width)
         ctx.move_to(*p[0]); ctx.line_to(*p[1]); ctx.stroke()
 
+    def draw_round_box(self, b):
+        cam = self.cam
+        faces = _rounded_grid(b.size, b.round)
+        M = b.M
+        R = M[:3, :3]
+        sc = max(float(np.linalg.norm(R[:, 0])), 1e-6)
+        eye = cam.eye
+        for P in faces:
+            n_u, n_v, _ = P.shape
+            W = (M @ np.concatenate([P.reshape(-1, 3), np.ones((n_u * n_v, 1))], axis=1).T).T[:, :3].reshape(n_u, n_v, 3)
+            V = cam.to_view(W.reshape(-1, 3)).reshape(n_u, n_v, 3)
+            for i in range(n_u - 1):
+                for j in range(n_v - 1):
+                    quad = (W[i, j], W[i + 1, j], W[i + 1, j + 1], W[i, j + 1])
+                    nrm = np.cross(quad[1] - quad[0], quad[2] - quad[0])
+                    ln = np.linalg.norm(nrm)
+                    if ln < 1e-9:
+                        continue
+                    nrm = nrm / ln
+                    c = (quad[0] + quad[2]) / 2
+                    # orient the normal outward from the box centre
+                    if np.dot(nrm, c - M[:3, 3]) < 0:
+                        nrm = -nrm
+                    if np.dot(nrm, eye - c) <= 1e-6:
+                        continue
+                    poly = [V[i, j], V[i + 1, j], V[i + 1, j + 1], V[i, j + 1]]
+                    if min(p[2] for p in poly) < NEAR:
+                        poly = _clip_near(poly)
+                        if len(poly) < 3:
+                            continue
+                    p2 = cam.project_view(np.array(poly))
+                    self._depth = float(np.mean([p[2] for p in poly]))
+                    self._fill_poly(p2, self._lit(b.color, nrm, b.emissive))
+        if b.decals:
+            for name in b.decals:
+                ln = dict((n, l) for _, l, n in _FACES)[name]
+                nw = normalize(R @ np.array(ln, float))
+                fc = (M @ np.array([ln[0] * 0.5 * b.size[0], ln[1] * 0.5 * b.size[1], ln[2] * 0.5 * b.size[2], 1.0]))[:3]
+                if np.dot(nw, eye - fc) <= 1e-6:
+                    continue
+                self._depth = float(np.dot(fc - eye, cam.f))
+                self._draw_decals(b, name, nw)
+
     def draw_box(self, b):
+        if b.round > 0:
+            return self.draw_round_box(b)
         wc = b.world_corners()
         v = self.cam.to_view(wc)
         R = b.M[:3, :3]

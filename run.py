@@ -154,6 +154,10 @@ def cmd_ci(cfg):
     from factory.db import DB
     from factory.publish import base as pub
     cfg = dict(cfg)
+    plan = cfg.get("daily_plan") or [cfg.get("format", "in_this_town")]
+    slot = int(os.environ.get("SLOT", "1") or 1)
+    cfg["format"] = plan[(slot - 1) % len(plan)]
+    print(f"slot {slot}/{len(plan)}: format {cfg['format']}")
     r, ok, problems = None, False, []
     for attempt in range(2):
         r = pipeline.make_video(cfg, ROOT, kind="short")
@@ -194,6 +198,14 @@ def cmd_ci(cfg):
     # videos are not kept in the repository; titles, scripts and stats are.
     # With publishing.save_video_for_download the file stays on the runner so the workflow can attach it
     # to the run (Actions -> run -> Artifacts) for manual posting, e.g. on TikTok.
+    if cfg["publishing"].get("email_each_short"):
+        try:
+            from factory import mailer
+            mailer.send_short(os.path.join(r["dir"], "video.mp4"), meta, slot=slot, total=len(plan),
+                              fmt=cfg["format"], duration=float(info.get("duration", 60)))
+        except Exception as e:
+            print(f"  email FAILED: {e}")
+            failures.append(f"email: {e}")
     if cfg["publishing"].get("save_video_for_download"):
         with open(os.path.join(r["dir"], "tiktok_caption.txt"), "w", encoding="utf-8") as f:
             f.write(meta.get("tiktok", {}).get("caption", ""))

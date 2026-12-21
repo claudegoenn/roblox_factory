@@ -381,7 +381,7 @@ def build_avatar(design, x, z, yaw, P, emotion="neutral", t=0.0, speaking=False,
         for s in (-1, 1):
             face.append(("line", [(s * 0.19 - 0.11, 0.15), (s * 0.19 + 0.11, 0.15), (s * 0.19 + 0.11, -0.01), (s * 0.19 - 0.11, -0.01), (s * 0.19 - 0.11, 0.15)], col, 0.03))
         face.append(("line", [(-0.08, 0.12), (0.08, 0.12)], col, 0.03))
-    boxes.append(Box(head, (1.25, 1.2, 1.2), skin, decals={"front": face}))
+    boxes.append(Box(head, (1.25, 1.2, 1.2), skin, decals={"front": face}, round=0.34 if not design.get("creature") else 0.0))
     if design.get("creature"):
         boxes += _creature_parts(design, torso, head)
     else:
