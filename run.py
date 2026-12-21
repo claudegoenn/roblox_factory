@@ -160,7 +160,11 @@ def cmd_ci(cfg):
     print(f"slot {slot}/{len(plan)}: format {cfg['format']}")
     r, ok, problems = None, False, []
     for attempt in range(2):
-        r = pipeline.make_video(cfg, ROOT, kind="short")
+        if cfg["format"] == "satisfying":
+            from factory import format_satisfying
+            r = format_satisfying.make(cfg, ROOT)
+        else:
+            r = pipeline.make_video(cfg, ROOT, kind="short")
         ok, problems, info = qc.check(r["dir"], "short", cfg)
         if ok:
             break

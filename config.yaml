@@ -18,6 +18,8 @@ formats:                  # settings that replace the defaults below when that f
       title_seconds: 0            # no title card: the first words are the hook
       cut_after: 2.8              # lines longer than this get a second camera angle
       line_gap: 0.06
+  satisfying:                   # marble physics that fades into a surprise (job form, cat, duck, riddle)
+    video: {reveals: [form, cat, riddle, duck]}
   classic:                      # slots 2 and 3 for now (placeholder until your reference videos arrive)
     story: {min_words: 160, max_words: 240, min_lines: 14, max_lines: 24, min_seconds: 60, max_seconds: 95}
   in_this_town_long:            # the daily 10-25 min YouTube episode (16:9)
@@ -32,7 +34,7 @@ formats:                  # settings that replace the defaults below when that f
       title_seconds: 0
       cut_after: 3.4
       render_workers: 0           # 0 = use every CPU core
-daily_plan: [in_this_town, classic, classic]   # slot 1 / 2 / 3 of the day (the 3 workflow runs); change formats here
+daily_plan: [in_this_town, classic, satisfying]   # slot 1 / 2 / 3 of the day (the 3 workflow runs)
 
 quality:
   short: {duration: [60, 175]}     # every Short is at least 60 seconds

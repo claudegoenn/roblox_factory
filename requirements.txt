@@ -19,3 +19,4 @@ google-auth-oauthlib>=1.2
 
 # timezone data for Windows (Linux/macOS already have it)
 tzdata>=2024.1
+scipy>=1.11            # marble physics format
