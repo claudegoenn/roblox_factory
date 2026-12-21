@@ -1,0 +1,21 @@
+services:
+  factory:
+    build: .
+    container_name: story-factory
+    restart: unless-stopped          # comes back after crashes and server reboots
+    env_file: .env
+    environment:
+      - TZ=Europe/Berlin
+      - DASHBOARD_PORT=8080
+    volumes:
+      - ./config.yaml:/app/config.yaml
+      - ./data:/app/data             # database, queue, dashboard, logs
+      - ./output:/app/output         # rendered videos (auto-cleaned after storage.keep_videos_days)
+      - ./models:/app/models         # voice model cache
+      - ./secrets:/app/secrets       # OAuth tokens (never commit)
+      - ./assets:/app/assets
+    ports:
+      - "8080:8080"                  # dashboard: http://SERVER_IP:8080/?token=YOUR_DASHBOARD_TOKEN
+    logging:
+      driver: json-file
+      options: {max-size: "20m", max-file: "5"}

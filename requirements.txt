@@ -1,0 +1,21 @@
+# core (rendering + audio)
+numpy>=1.26
+pyyaml>=6
+pycairo>=1.25          # Windows wheels include cairo; on macOS run `brew install cairo pkg-config` first
+                       # (or use cairocffi instead: pip install cairocffi)
+
+# voices
+kokoro-onnx>=0.4       # default: free offline neural voices (model auto-downloads once, ~350 MB)
+soundfile>=0.12
+edge-tts>=7.0          # free Microsoft Edge neural voices (fallback, needs internet)
+# chatterbox-tts       # optional: most human FREE voice (pip install chatterbox-tts; installs PyTorch, ~3 GB model)
+
+# stories
+anthropic>=0.40        # Claude writes the stories (needs ANTHROPIC_API_KEY)
+
+# publishing + analytics
+google-api-python-client>=2.100
+google-auth-oauthlib>=1.2
+
+# timezone data for Windows (Linux/macOS already have it)
+tzdata>=2024.1

@@ -1,0 +1,197 @@
+# Roblox-style story video factory: settings
+
+format: in_this_town      # in_this_town (long mystery stories in themed towns) | classic (short school/drama stories)
+format_options:
+  themes: []              # empty = rotate all: desert_kingdom, medieval_village, snow_village, japanese_village,
+                          #   pirate_harbor, jungle_village, wild_west, neon_city
+formats:                  # settings that replace the defaults below when that format is active
+  in_this_town:
+    story: {min_words: 280, max_words: 420, min_lines: 26, max_lines: 42, min_seconds: 75, max_seconds: 160}
+    tts: {kokoro_speed: 1.0}
+    video:
+      subtitle_mode: word         # one big word at a time
+      word_font: Fredoka          # bundled in assets/fonts (Windows: double-click Fredoka-Bold.ttf once to install)
+      word_size: 104
+      word_color: "#e8ff3a"
+      word_outline: "#1d1d12"
+      word_y: 0.555
+      title_seconds: 0            # no title card: the first words are the hook
+      cut_after: 2.8              # lines longer than this get a second camera angle
+      line_gap: 0.06
+  in_this_town_long:            # the daily 10-25 min YouTube episode (16:9)
+    story: {min_words: 2400, max_words: 3600, min_seconds: 600, max_seconds: 1500}
+    video:
+      width: 1920
+      height: 1080
+      subtitle_mode: chunks       # 2-3 word captions at the bottom, easier over long viewing
+      subtitle_size: 66
+      subtitle_y: 0.87
+      subtitle_uppercase: false
+      title_seconds: 0
+      cut_after: 3.4
+      render_workers: 0           # 0 = use every CPU core
+# Secrets (API keys) never go in this file. Put them in a .env file next to it (see .env.example).
+
+story:
+  engine: auto            # auto = Claude if ANTHROPIC_API_KEY is set, else offline story bank | claude | offline
+  model: claude-sonnet-5-5
+  min_words: 105
+  max_words: 150
+  min_lines: 10
+  max_lines: 16
+  min_seconds: 35
+  max_seconds: 58         # hard cap: narration is sped up slightly if a story runs long
+
+tts:
+  # Most human:  elevenlabs (paid) > gemini (paid, cheap) ~ chatterbox (free, needs a decent PC/GPU) > kokoro_onnx (free, flat)
+  engine: kokoro_onnx     # chatterbox | gemini | elevenlabs | openai | kokoro_onnx | edge | kokoro | espeak
+  fallbacks: [kokoro_onnx, edge, espeak]
+  elevenlabs_model: eleven_v3          # v3 = audio tags ([whispers], [laughs]); eleven_v4 if your plan has it
+  gemini_model: gemini-3.8-flash-tts   # or gemini-3.8-flash-lite-tts (cheaper)
+  chatterbox_base_exaggeration: 0.4    # + 0.6 x line intensity; raise for more drama
+  chatterbox_tempo: 1.06
+  kokoro_speed: 1.12      # story videos are fast
+  kokoro_model_dir: models
+  rate: "+12%"            # edge-tts speaking rate; story videos are fast
+  voices:
+    edge:
+      narrator_f: en-US-AnaNeural       # young-sounding female narrator
+      narrator_m: en-US-AndrewNeural
+      f: [en-US-AvaNeural, en-US-EmmaNeural, en-US-JennyNeural]
+      m: [en-US-BrianNeural, en-US-ChristopherNeural, en-US-EricNeural]
+      adult_f: [en-US-AriaNeural, en-US-MichelleNeural]
+      adult_m: [en-US-GuyNeural, en-US-RogerNeural]
+    kokoro:                  # used by kokoro_onnx and kokoro
+      narrator_f: af_heart
+      narrator_m: am_puck
+      f: [af_bella, af_jessica, af_sky]
+      m: [am_liam, am_echo, am_fenrir]
+      adult_f: [af_sarah, bf_emma]
+      adult_m: [am_michael, bm_george]
+    chatterbox:              # reference voices: a file in assets/voices/ (record or license one) or kokoro:<voice>
+      narrator_f: kokoro:af_heart
+      narrator_m: kokoro:am_puck
+      f: [kokoro:af_bella, kokoro:af_jessica, kokoro:af_sky]
+      m: [kokoro:am_liam, kokoro:am_echo, kokoro:am_fenrir]
+      adult_f: [kokoro:af_sarah]
+      adult_m: [kokoro:am_michael]
+    gemini:                  # prebuilt Gemini voices (name: character)
+      narrator_f: Leda          # youthful
+      narrator_m: Puck          # upbeat
+      f: [Aoede, Laomedeia, Zephyr]
+      m: [Fenrir, Achird, Zubenelgenubi]
+      adult_f: [Gacrux, Sulafat]
+      adult_m: [Charon, Algenib]
+    openai:
+      narrator_f: coral
+      narrator_m: ash
+      f: [nova, shimmer]
+      m: [echo, verse]
+      adult_f: [sage]
+      adult_m: [onyx]
+    elevenlabs:              # paste voice IDs from your ElevenLabs voice library
+      narrator_f: 21m00Tcm4TlvDq8ikWAM
+      narrator_m: pNInz6obpgDQGcFmaJgB
+      f: [EXAVITQu4vr4xnSDxMaL]
+      m: [TxGEqnHWrfWFTfGW9XjX]
+    espeak:
+      narrator_f: en-us+f3
+      narrator_m: en-us+m3
+      f: [en-us+f2, en-us+f4]
+      m: [en-us+m2, en-us+m4]
+
+audio:
+  music_volume: 0.22
+  ducking: 0.55           # how far music dips under the voice (0-1)
+  sfx_volume: 0.5
+
+video:
+  width: 1080
+  height: 1920
+  fps: 30
+  crf: 20
+  x264_preset: veryfast
+  font: Montserrat        # install Montserrat (free, Google Fonts); falls back to a system bold font
+  subtitle_size: 92
+  subtitle_y: 0.63        # vertical position (fraction of height), clear of the app buttons
+  subtitle_words: 3
+  subtitle_uppercase: true
+  highlight_color: "#ffe14d"
+  title_seconds: 3.0
+  line_gap: 0.12
+  watermark: ""           # e.g. "@yourchannel"
+
+characters:
+  # Optional fixed look for the narrator so the channel has a recognisable "main character".
+  recurring_narrator: {}
+  #  f: {skin: "#f6d2b0", hair: long, hair_color: "#3b2416", shirt: "#ff4d8d", pants: "#2b2d42", accessory: bow}
+  #  m: {skin: "#eab58c", hair: spiky, hair_color: "#1d1410", shirt: "#3a86ff", pants: "#1d3557"}
+  overrides: {}           # per-name looks, e.g.  Mia: {shirt: "#ffffff", accessory: crown}
+
+metadata:
+  base_hashtags: [robloxstory, roblox, storytime, shorts, fyp]
+  disclaimer: "Fictional story, animated with original blocky characters."
+
+production:
+  videos_per_day: 3       # used by `run.py daily` (manual mode)
+  shorts_per_day: 3       # used by the autonomous scheduler
+  long_per_day: 0         # Long-form deaktiviert (auf 1 setzen, um es wieder einzuschalten)
+  start_time: "01:30"     # Europe/Berlin: production of the day's videos starts here
+  max_attempts: 3         # render attempts per video before giving up (and alerting)
+  stale_render_hours: 3   # a render "in progress" longer than this is treated as crashed
+  stats_hour: 23
+
+research:
+  niche: "Animated blocky-character (Roblox-style) 'In this town...' mystery stories for teens: strange town rules, creatures, secrets, plot twists"
+  max_searches: 6
+  usd_per_search: 0.01
+
+costs:
+  daily_limit_usd: 3.0     # paid API calls stop for the day at this amount (free fallbacks take over)
+  monthly_limit_usd: 60.0
+  hosting_usd_per_month: 0 # enter your server price here so the dashboard shows total cost
+  prices:
+    anthropic:             # USD per million tokens - check anthropic.com/pricing when it changes
+      claude-sonnet-5-5: {input: 2.0, output: 10.0}
+      default: {input: 2.0, output: 10.0}
+    tts_per_1k_chars: {}   # e.g. elevenlabs: 0.10 ; gemini: 0.02 (fill in your plan's real price)
+
+qc:
+  short: {resolution: [1080, 1920], duration: [25, 180], min_lines: 10}
+  long: {resolution: [1920, 1080], duration: [600, 1500], min_lines: 80}
+  min_mean_volume_db: -32
+  max_black_seconds: 1.0
+  max_silence_seconds: 4.5
+  allow_offline_test: false
+
+storage:
+  keep_videos_days: 14    # rendered videos are deleted after this (titles, scripts and stats are kept)
+  alert_percent: 85
+
+publishing:
+  # SAFETY: nothing reaches your real accounts until BOTH are set: mode: live  AND  auto_publish: true
+  mode: dry_run            # dry_run = simulate uploads into data/dryrun/ | live = real YouTube/Instagram APIs
+  auto_publish: false      # the scheduler publishes on its own when true
+  platforms: [youtube]     # manual `run.py publish` default
+  platforms_short: [youtube, instagram]   # the same rendered Short goes to both
+  platforms_long: [youtube]
+  timezone: Europe/Berlin
+  calendar:                # publishing times (Europe/Berlin), spread over the day
+    youtube_short: ["11:30", "16:30", "20:00"]
+    instagram_short: ["12:00", "17:00", "20:30"]
+    youtube_long: ["18:00"]
+  max_upload_attempts: 5
+  post_times: ["12:30", "17:30", "20:30"]   # used by the manual `schedule` command
+  youtube:
+    use_publish_at: true  # upload early as private + publishAt, YouTube flips it public at the slot time
+    privacy: public       # privacy when uploaded at/after the slot time (scheduled uploads are always private until then)
+    made_for_kids: null   # REQUIRED legal choice (COPPA): set true or false before publishing
+    category_id: "24"     # Entertainment
+  instagram:
+    share_to_feed: true
+  tiktok:
+    mode: inbox           # inbox = lands in your TikTok drafts/inbox to post with one tap (works for unaudited apps)
+                          # direct = posts directly (needs an audited app for public posts; else SELF_ONLY)
+    privacy: SELF_ONLY
+
+keep_work_files: false

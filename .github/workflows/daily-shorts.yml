@@ -1,0 +1,79 @@
+# Runs the factory on GitHub's free cloud computers: 3 Shorts a day, no server, your PC can stay off.
+# Times are UTC (GitHub only knows UTC): 10:30 / 15:30 / 19:00 UTC = 11:30 / 16:30 / 20:00 in Berlin in winter
+# (one hour later in summer). GitHub may start scheduled runs a few minutes late.
+name: daily-shorts
+on:
+  schedule:
+    - cron: "30 10 * * *"
+    - cron: "30 15 * * *"
+    - cron: "0 19 * * *"
+  workflow_dispatch: {}          # "Run workflow" button for a manual test
+
+concurrency:
+  group: factory                 # never two runs at once (protects the database)
+  cancel-in-progress: false
+
+permissions:
+  contents: write                # to save the database (history, posts, stats) back to the repo
+
+jobs:
+  short:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      USE_CLAUDE_SUBSCRIPTION: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: System packages
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q ffmpeg libcairo2-dev pkg-config espeak-ng fontconfig
+          mkdir -p ~/.fonts && cp assets/fonts/*.ttf ~/.fonts/ && fc-cache -f
+
+      - name: Python packages
+        run: pip install -r requirements.txt
+
+      - name: Claude Code CLI (only if you use your Claude subscription for the stories)
+        if: env.USE_CLAUDE_SUBSCRIPTION == 'true'
+        run: npm install -g @anthropic-ai/claude-code
+
+      - name: Voice model cache
+        uses: actions/cache@v4
+        with:
+          path: models
+          key: kokoro-v1.0
+
+      - name: Secrets to files
+        env:
+          YT_CLIENT: ${{ secrets.YOUTUBE_CLIENT_SECRET_JSON }}
+          YT_TOKEN: ${{ secrets.YOUTUBE_TOKEN_JSON }}
+        run: |
+          mkdir -p secrets data
+          [ -n "$YT_CLIENT" ] && printf '%s' "$YT_CLIENT" > secrets/youtube_client_secret.json || true
+          [ -n "$YT_TOKEN" ] && printf '%s' "$YT_TOKEN" > secrets/youtube_token.json || true
+
+      - name: Make and post one Short
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: python run.py ci
+
+      - name: Save history (so stories never repeat and uploads are never duplicated)
+        if: always()
+        run: |
+          git config user.name "story-factory"
+          git config user.email "factory@users.noreply.github.com"
+          git add data/factory.db data/strategy.json 2>/dev/null || true
+          git commit -m "factory: run $(date -u +%F_%H%M) [skip ci]" || echo "nothing to save"
+          git pull --rebase -q || true
+          git push || true

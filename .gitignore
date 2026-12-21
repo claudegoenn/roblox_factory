@@ -1,0 +1,11 @@
+output/
+models/
+secrets/
+.env
+data/dryrun/
+data/dashboard.html
+data/heartbeat
+data/*.log
+assets/voices/
+assets/music/.cache*
+__pycache__/

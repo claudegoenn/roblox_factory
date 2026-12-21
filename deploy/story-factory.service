@@ -1,0 +1,18 @@
+# Alternative to Docker: run directly with systemd.
+#   cp deploy/story-factory.service /etc/systemd/system/ && systemctl enable --now story-factory
+[Unit]
+Description=Story video factory (autonomous scheduler)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+WorkingDirectory=/opt/roblox_factory
+ExecStart=/usr/bin/python3 /opt/roblox_factory/scheduler.py
+Restart=always
+RestartSec=30
+Environment=TZ=Europe/Berlin
+Environment=DASHBOARD_PORT=8080
+Nice=5
+
+[Install]
+WantedBy=multi-user.target
