@@ -191,12 +191,18 @@ def cmd_ci(cfg):
         except Exception as e:
             failures.append(f"{plat}: {e}")
             print(f"  {plat}: FAILED {e}")
-    # videos are not kept in the repository; titles, scripts and stats are
-    for fn in ("video.mp4",):
-        try:
-            os.remove(os.path.join(r["dir"], fn))
-        except OSError:
-            pass
+    # videos are not kept in the repository; titles, scripts and stats are.
+    # With publishing.save_video_for_download the file stays on the runner so the workflow can attach it
+    # to the run (Actions -> run -> Artifacts) for manual posting, e.g. on TikTok.
+    if cfg["publishing"].get("save_video_for_download"):
+        with open(os.path.join(r["dir"], "tiktok_caption.txt"), "w", encoding="utf-8") as f:
+            f.write(meta.get("tiktok", {}).get("caption", ""))
+    else:
+        for fn in ("video.mp4",):
+            try:
+                os.remove(os.path.join(r["dir"], fn))
+            except OSError:
+                pass
     if failures:
         notify.send("Upload failed", "\n".join(failures))
         sys.exit(1)

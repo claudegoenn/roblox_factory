@@ -181,6 +181,7 @@ publishing:
     instagram_short: ["12:00", "17:00", "20:30"]
     youtube_long: ["18:00"]
   max_upload_attempts: 5
+  save_video_for_download: true   # keep each finished Short as a downloadable file on the run page (Actions -> run -> Artifacts) for manual TikTok posting
   post_times: ["12:30", "17:30", "20:30"]   # used by the manual `schedule` command
   youtube:
     use_publish_at: true  # upload early as private + publishAt, YouTube flips it public at the slot time
