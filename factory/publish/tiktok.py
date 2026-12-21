@@ -31,7 +31,7 @@ def auth(root):
     ck, cs, ru = os.environ["TIKTOK_CLIENT_KEY"], os.environ["TIKTOK_CLIENT_SECRET"], os.environ["TIKTOK_REDIRECT_URI"]
     state = secrets.token_urlsafe(8)
     url = "https://www.tiktok.com/v2/auth/authorize/?" + urllib.parse.urlencode({
-        "client_key": ck, "scope": "user.info.basic,video.upload,video.publish,video.list",
+        "client_key": ck, "scope": "user.info.basic,video.upload",
         "response_type": "code", "redirect_uri": ru, "state": state})
     print("Open this link, approve, then paste the full URL you are redirected to:\n" + url)
     back = input("> ").strip()
